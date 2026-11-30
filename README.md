@@ -1,5 +1,7 @@
 # myportofolio_mobile
 
+[![CI](https://github.com/iD3sk/myportofolio-mobile/actions/workflows/main.yaml/badge.svg)](https://github.com/iD3sk/myportofolio-mobile/actions/workflows/main.yaml)
+
 # Tugas 7
 
 >Jelaskan apa yang dimaksud dengan widget tree pada Flutter dan bagaimana hubungan induk-anak (parent-child) bekerja antar-widget!
@@ -64,3 +66,46 @@
 ## AI Disclosure
 
 Saya tidak menggunakan AI pada tugas ini
+
+### Tugas 9
+
+1. `@JsonSerializable(fieldRename: FieldRename.snake)` menjaga nama field Dart dan DRF tetap cocok. Misalnya, `startedAt` dikirim sebagai `started_at`. Kalau widget menyusun map sendiri dan mengirim `startedAt`, Django akan menganggap tanggal mulai belum diisi. Dengan `@JsonKey(includeToJson: false)`, Flutter bisa membaca UUID `id` dari respons tanpa ikut mengirimkannya ketika membuat pengalaman. Django yang menetapkan UUID tersebut.
+
+2. `initState()` membuat satu `Future` saat halaman daftar dibuka. Kalau GET dipanggil dari `build()`, rebuild bisa mengirim request lagi dan mengembalikan daftar ke tampilan loading. Tombol Retry dan pull-to-refresh sengaja membuat Future baru. `ApiException` menyimpan status HTTP dan isi respons. Dengan begitu, Flutter bisa membedakan daftar kosong yang berhasil dimuat dari request yang gagal, serta membedakan token kedaluwarsa (401) dari akun tanpa izin menambah pengalaman (403).
+
+3. Saat login lewat web Django, browser menyimpan cookie sesi dan mengirimkannya pada request berikutnya. Operasi tulis lewat sesi juga memakai token CSRF. Di Flutter, `AuthState` menyimpan token DRF di memori dan `ApiClient` mengirim `Authorization: Token <key>` saat menyimpan pengalaman. Saat logout, Django menghapus token dan Flutter mengosongkan sesi lokal. Backend tetap memakai `SessionAuthentication` agar pengguna web yang sudah login bisa memakai sesi browser mereka.
+
+4. Job `build` memakai `very_good_workflows` untuk memasang dependency, menjalankan langkah setup untuk menghasilkan model, memeriksa format Dart, menjalankan `flutter analyze`, dan menjalankan test dengan laporan coverage. Batas minimum coverage di proyek ini adalah 0%. Setelah job itu lulus, `build_apk` membuat ulang model di runner Android, membangun APK release, dan mengunggahnya sebagai `app-release-apk`. Berkas `*.g.dart` diabaikan oleh Git dan analyzer karena isinya diturunkan dari anotasi model. Kedua job menjalankan generator di checkout masing-masing. [Workflow yang digunakan](https://github.com/VeryGoodOpenSource/very_good_workflows/blob/v2/.github/workflows/flutter_package.yml)
+
+#### Menjalankan aplikasi
+
+1. Dari direktori backend Django, aktifkan virtual environment dan jalankan perintah berikut. Buat superuser lokal untuk menguji penambahan pengalaman. Siapa pun bisa membaca daftar dan detail. [Repositori backend Django](https://github.com/iD3sk/portofolio)
+
+   ```sh
+   python -m pip install -r requirements.txt
+   python manage.py migrate
+   python manage.py createsuperuser
+   python manage.py runserver 127.0.0.1:8000
+   ```
+
+2. Dari direktori Flutter, pasang dependency dan hasilkan `lib/models/experience.g.dart`.
+
+   ```sh
+   flutter pub get
+   dart run build_runner build --delete-conflicting-outputs
+   ```
+
+3. Untuk Android, hubungkan perangkat atau mulai emulator, lalu jalankan perintah berikut. `adb reverse` meneruskan port 8000 perangkat ke Django di komputer. Untuk Chrome, backend lokal perlu mengizinkan origin Flutter melalui CORS.
+
+   ```sh
+   adb reverse tcp:8000 tcp:8000
+   flutter run --dart-define=API_BASE_URL=http://127.0.0.1:8000
+   ```
+
+4. Buka **Lihat Pengalaman** untuk membaca daftar dan detail tanpa login. Pilih **Tambah Pengalaman**, login sebagai superuser, isi formulir, lalu pilih **Simpan → Lihat daftar**. Entri yang tersimpan juga tersedia di `/api/v1/experiences/` pada backend.
+
+APK dari GitHub Actions memakai alamat lokal yang sama, sehingga dapat diuji dengan `adb reverse`. Untuk membangun APK yang terhubung ke server publik, isi repository variable `API_BASE_URL` dengan URL HTTPS backend lalu jalankan build baru.
+
+#### AI disclosure untuk Assignment 9
+
+Saya menggunakan OpenAI Codex untuk mencocokkan checklist tugas dengan kode Flutter dan serializer Django, lalu meminta bantuan mengerjakan bagian yang kurang. Codex membantu melengkapi halaman detail, navigasi setelah simpan, pengujian, workflow APK, dan draf jawaban reflektif.
