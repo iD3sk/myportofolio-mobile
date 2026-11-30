@@ -19,7 +19,7 @@ jobs:
       timeout_minutes: 15
 
   build_apk:
-    # TODO: Ensure this job only runs after `build` succeeds (`needs: build`)
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,10 +28,12 @@ jobs:
           channel: stable
           cache: true
       - name: Install dependencies and build APK
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'http://127.0.0.1:8000' }}
         run: |
           flutter pub get
           dart run build_runner build --delete-conflicting-outputs
-          flutter build apk --release
+          flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL"
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
