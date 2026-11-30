@@ -88,7 +88,7 @@ Saya tidak menggunakan AI pada tugas ini
    python manage.py runserver 127.0.0.1:8000
    ```
 
-2. Dari direktori Flutter, pasang dependency dan hasilkan `lib/models/experience.g.dart`.
+2. Gunakan Flutter 3.47.9, sama dengan versi di GitHub Actions. Dari direktori Flutter, pasang dependency dan hasilkan `lib/models/experience.g.dart`.
 
    ```sh
    flutter pub get
