@@ -9,7 +9,7 @@ class AchievementForm extends StatefulWidget {
 }
 
 class _AchievementFormPageState extends State<AchievementForm> {
-  final _formKey = GlobalKey<FormState>();  
+  final _formKey = GlobalKey<FormState>();
 
   String _title = "";
   String _year = "";
@@ -17,12 +17,7 @@ class _AchievementFormPageState extends State<AchievementForm> {
   String? _rank;
   String _description = "";
 
-  final List<String> _ranks = [
-    "Gold",
-    "Silver",
-    "Bronze",
-    "Finalist",
-  ];
+  final List<String> _ranks = ["Gold", "Silver", "Bronze", "Finalist"];
 
   String? _validateText(String? value, String label, {int? maxLength}) {
     final text = value?.trim() ?? "";
@@ -68,11 +63,14 @@ class _AchievementFormPageState extends State<AchievementForm> {
                     if (value == null || value.trim().isEmpty) {
                       return "Nama achievement tidak boleh kosong!";
                     }
-                    return _validateText(value, "Nama achievement", maxLength: 255);
+                    return _validateText(
+                      value,
+                      "Nama achievement",
+                      maxLength: 255,
+                    );
                   },
                 ),
               ),
-
 
               // === Year ===
               Padding(
@@ -136,10 +134,11 @@ class _AchievementFormPageState extends State<AchievementForm> {
                   ),
                   initialValue: _rank,
                   items: _ranks
-                    .map((rank) => DropdownMenuItem(
-                      value: rank,
-                      child: Text(rank),
-                    )).toList(),
+                      .map(
+                        (rank) =>
+                            DropdownMenuItem(value: rank, child: Text(rank)),
+                      )
+                      .toList(),
                   onChanged: (String? value) {
                     setState(() {
                       _rank = value;
@@ -148,7 +147,6 @@ class _AchievementFormPageState extends State<AchievementForm> {
                 ),
               ),
 
-              
               // === Description ===
               Padding(
                 padding: const EdgeInsets.all(8.0),
@@ -170,7 +168,6 @@ class _AchievementFormPageState extends State<AchievementForm> {
                 ),
               ),
 
-            
               // === Tombol Simpan ===
               Align(
                 alignment: Alignment.bottomCenter,

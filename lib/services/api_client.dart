@@ -43,8 +43,14 @@ class ApiClient {
     required String token,
   }) async {
     final payload = experience.toJson();
-    payload['started_at'] = experience.startedAt.toIso8601String().split('T').first; 
-    payload['ended_at'] = experience.endedAt?.toIso8601String().split('T').first; 
+    payload['started_at'] = experience.startedAt
+        .toIso8601String()
+        .split('T')
+        .first;
+    payload['ended_at'] = experience.endedAt
+        ?.toIso8601String()
+        .split('T')
+        .first;
 
     final response = await _client.post(
       _uri('/api/v1/experiences/'),
@@ -81,7 +87,6 @@ class ApiClient {
     );
     _ensureSuccess(response);
   }
-
 
   void _ensureSuccess(http.Response response) {
     if (response.statusCode >= 200 && response.statusCode < 300) {

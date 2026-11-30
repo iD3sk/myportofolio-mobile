@@ -21,17 +21,14 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider.value(value: apiClient),
-        // TODO: Register ChangeNotifierProvider creating AuthState(apiClient)
-        ChangeNotifierProvider<AuthState>(
-          create: (_) => AuthState(apiClient),
-        ),
+        ChangeNotifierProvider<AuthState>(create: (_) => AuthState(apiClient)),
       ],
       child: MaterialApp(
         title: 'Flutter Demo',
         theme: ThemeData(
           colorScheme: .fromSeed(
             seedColor: Colors.indigo,
-            secondary: Colors.amber[700]
+            secondary: Colors.amber[700],
           ),
           useMaterial3: true,
         ),
@@ -40,4 +37,3 @@ class MyApp extends StatelessWidget {
     );
   }
 }
-

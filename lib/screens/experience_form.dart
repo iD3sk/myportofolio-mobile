@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/experience.dart';
+import 'package:myportofolio_mobile/screens/experience_list_screen.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/services/auth_state.dart';
 import 'package:myportofolio_mobile/widgets/auth_guard.dart';
@@ -50,8 +51,9 @@ class _ExperienceFormPageState extends State<ExperienceForm> {
       final token = auth.token;
       if (token == null) return;
 
+      final Experience saved;
       try {
-        await context.read<ApiClient>().createExperience(
+        saved = await context.read<ApiClient>().createExperience(
           experience,
           token: token,
         );
@@ -77,8 +79,15 @@ class _ExperienceFormPageState extends State<ExperienceForm> {
       }
 
       if (!mounted) return;
-      await _showSavedExperience(experience);
+      final openList = await _showSavedExperience(saved);
       if (!mounted) return;
+      if (openList == true) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const ExperienceListScreen()),
+        );
+        return;
+      }
 
       _formKey.currentState!.reset();
       setState(() {
@@ -96,11 +105,11 @@ class _ExperienceFormPageState extends State<ExperienceForm> {
     }
   }
 
-  Future<void> _showSavedExperience(Experience experience) async {
+  Future<bool?> _showSavedExperience(Experience experience) {
     String displayDate(DateTime date) =>
         '${date.day}/${date.month}/${date.year}';
     final endedAt = experience.endedAt;
-    await showDialog<void>(
+    return showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Ringkasan Pengalaman'),
@@ -123,6 +132,10 @@ class _ExperienceFormPageState extends State<ExperienceForm> {
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Lihat daftar'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: const Text('OK'),

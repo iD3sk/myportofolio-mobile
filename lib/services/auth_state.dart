@@ -19,7 +19,7 @@ class AuthState extends ChangeNotifier {
   Future<void> logout() async {
     final current = _token;
     if (current == null) return;
-    
+
     try {
       await _apiClient.logout(token: current);
     } on ApiException {

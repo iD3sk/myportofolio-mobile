@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:myportofolio_mobile/models/experience.dart';
+import 'package:myportofolio_mobile/screens/experience_detail_screen.dart';
 import 'package:myportofolio_mobile/services/api_client.dart';
 import 'package:myportofolio_mobile/widgets/left_drawer.dart';
 import 'package:provider/provider.dart';
@@ -25,7 +26,8 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
     setState(() {
       _experiencesFuture = future;
     });
-    await future;
+    // FutureBuilder presents the error and retry button if the reload fails.
+    await future.then<void>((_) {}, onError: (Object _) {});
   }
 
   @override
@@ -63,10 +65,6 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
             );
           }
 
-          // TODO: Read experiences from snapshot.data, defaulting to an empty list.
-          // When the list is empty, return a centered 'No experiences found.' message
-          // wrapped in RefreshIndicator + SingleChildScrollView(physics: AlwaysScrollableScrollPhysics())
-          // so pull-to-refresh still works on an empty list.
           final experiences = snapshot.data ?? <Experience>[];
 
           if (experiences.isEmpty) {
@@ -78,20 +76,14 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
                     physics: const AlwaysScrollableScrollPhysics(),
                     child: SizedBox(
                       height: constraints.maxHeight,
-                      child: const Center(
-                        child: Text('No experiences found.')
-                      )
-                    )
-                  )
+                      child: const Center(child: Text('No experiences found.')),
+                    ),
+                  ),
                 );
-              }
-            ); 
+              },
+            );
           }
 
-          // TODO: Return a RefreshIndicator (onRefresh: _reload) wrapping a
-          // ListView.builder that renders a Card/ListTile for each experience
-          // (showing experience.title, experience.skills, and experience.description)
-          // and navigates to ExperienceDetailScreen on tap once it exists.
           return RefreshIndicator(
             onRefresh: _reload,
             child: ListView.builder(
@@ -102,11 +94,20 @@ class _ExperienceListScreenState extends State<ExperienceListScreen> {
 
                 return Card(
                   child: ListTile(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ExperienceDetailScreen(experience: experience),
+                      ),
+                    ),
                     title: Text(experience.title),
-                    subtitle: Text([
-                      if (experience.skills.isNotEmpty) experience.skills,
-                      experience.description,
-                    ].join('\n')),
+                    subtitle: Text(
+                      [
+                        if (experience.skills.isNotEmpty) experience.skills,
+                        experience.description,
+                      ].join('\n'),
+                    ),
                   ),
                 );
               },

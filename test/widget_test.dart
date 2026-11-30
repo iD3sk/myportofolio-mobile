@@ -1,6 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:myportofolio_mobile/main.dart';
+import 'package:myportofolio_mobile/screens/achievement_form.dart';
 import 'package:myportofolio_mobile/screens/experience_form.dart';
+import 'package:myportofolio_mobile/screens/login_screen.dart';
+import 'package:myportofolio_mobile/services/api_client.dart';
+import 'package:myportofolio_mobile/services/auth_state.dart';
+import 'package:provider/provider.dart';
 
 Finder input(String label) => find.byWidgetPredicate(
   (widget) => widget is TextField && widget.decoration?.labelText == label,
@@ -35,6 +45,94 @@ Future<void> date(WidgetTester tester, String label, String value) async {
 }
 
 void main() {
+  testWidgets('Guest can retry the public list and open experience details', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final api = ApiClient(
+      client: MockClient((request) async {
+        expect(request.method, 'GET');
+        expect(request.url.path, '/api/v1/experiences/');
+        expect(request.headers.containsKey('authorization'), isFalse);
+        attempts++;
+        if (attempts <= 2) return http.Response('Unavailable', 503);
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'experience-id',
+              'title': 'Teaching Assistant',
+              'organization': 'Universitas Indonesia',
+              'description': 'Laboratorium',
+              'started_at': '2026-01-02',
+              'is_ongoing': true,
+            },
+          ]),
+          200,
+        );
+      }),
+    );
+    await tester.pumpWidget(MyApp(apiClient: api));
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Experiences'));
+    await tester.pumpAndSettle();
+    for (var retry = 0; retry < 2; retry++) {
+      await tester.tap(find.text('Retry'));
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(find.text('Teaching Assistant'));
+    await tester.pumpAndSettle();
+    expect(find.text('Universitas Indonesia'), findsOneWidget);
+    expect(find.text('Masih berlangsung'), findsOneWidget);
+    expect(attempts, 3);
+  });
+
+  testWidgets('Add Experience opens login before opening the form', (
+    tester,
+  ) async {
+    final apiClient = ApiClient(
+      client: MockClient((request) async {
+        expect(request.url.path, '/api/v1/auth/token/');
+        return http.Response('{"token":"test-token"}', 200);
+      }),
+    );
+    await tester.pumpWidget(MyApp(apiClient: apiClient));
+
+    await tester.tap(find.text('Tambah Pengalaman'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(ExperienceForm), findsNothing);
+
+    await fill(tester, 'Username', 'portfolio-owner');
+    await fill(tester, 'Password', 'test-password');
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExperienceForm), findsOneWidget);
+  });
+
+  testWidgets(
+    'Achievement form opens and keeps rank separate from organization',
+    (tester) async {
+      await tester.pumpWidget(const MaterialApp(home: AchievementForm()));
+      expect(tester.takeException(), isNull);
+
+      await fill(tester, 'Nama Achievement', 'Programming Contest');
+      await fill(tester, 'Tahun', '2026');
+      await fill(tester, 'Organisasi/Institusi Pengalaman', 'Ristek');
+      await fill(tester, 'Deskripsi', 'Team competition');
+      final rank = find.byType(DropdownButton<String>);
+      await tester.ensureVisible(rank);
+      await tester.tap(rank);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Gold').last);
+      await tester.pumpAndSettle();
+
+      await save(tester);
+      expect(find.text('Organisasi: Ristek'), findsOneWidget);
+      expect(find.text('Rank: Gold'), findsOneWidget);
+    },
+  );
+
   testWidgets('Experience rejects whitespace, long names and malformed logos', (
     tester,
   ) async {
@@ -64,7 +162,33 @@ void main() {
   testWidgets(
     'Experience preserves every input, checks dates and resets all state',
     (tester) async {
-      await tester.pumpWidget(const MaterialApp(home: ExperienceForm()));
+      final savedExperiences = <Map<String, dynamic>>[];
+      final apiClient = ApiClient(
+        client: MockClient((request) async {
+          if (request.method == 'GET') {
+            return http.Response(jsonEncode(savedExperiences), 200);
+          }
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/v1/experiences/');
+          expect(request.headers['authorization'], 'Token test-token');
+          final payload = jsonDecode(request.body) as Map<String, dynamic>;
+          expect(payload.containsKey('id'), isFalse);
+          final saved = {...payload, 'id': 'saved-id'};
+          savedExperiences.add(saved);
+          return http.Response(jsonEncode(saved), 201);
+        }),
+      );
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<ApiClient>.value(value: apiClient),
+            ChangeNotifierProvider(
+              create: (_) => AuthState(apiClient, initialToken: 'test-token'),
+            ),
+          ],
+          child: const MaterialApp(home: ExperienceForm()),
+        ),
+      );
       await fill(tester, 'Nama Pengalaman', 'Teaching Assistant');
       await fill(
         tester,
@@ -116,6 +240,9 @@ void main() {
       expect(find.text('Organization logo: '), findsOneWidget);
       expect(find.text('Skills: '), findsOneWidget);
       expect(find.text('Tanggal Selesai: Masih berlangsung'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Lihat daftar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pengalaman kedua'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
